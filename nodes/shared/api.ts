@@ -11,7 +11,7 @@ export function apiBaseUrl(value: unknown, node?: INode): string {
     return `${url.origin}/api/commerce/integrations/v1`;
   } catch {
     const message = 'API Base URL must be an HTTPS URL ending in /api/commerce/integrations/v1, without credentials, query parameters or fragments.';
-    throw new NodeOperationError(node ?? { id: 'nutaanCommerceApi', name: 'Nutaan Commerce API', type: 'nutaanCommerceApi', typeVersion: 1, position: [0, 0], parameters: {} }, message);
+    throw new NodeOperationError(node ?? { id: 'nutaanCommerceApi', name: 'Nutaan AI Commerce API', type: 'nutaanCommerceApi', typeVersion: 1, position: [0, 0], parameters: {} }, message);
 
   }
 }

@@ -5,9 +5,9 @@ import { apiBaseUrl } from '../shared/api';
 
 export class NutaanCommerce implements INodeType {
   description: INodeTypeDescription = {
-    displayName: 'AI Commerce', name: 'nutaanCommerce', group: ['transform'], version: 1,
-    description: 'Automate recovery, COD, delivery assistance and returns through AI Commerce',
-    defaults: { name: 'AI Commerce' }, icon: { light: 'file:nutaan.svg', dark: 'file:nutaan.dark.svg' }, subtitle: '={{$parameter.operation}}', usableAsTool: true, inputs: [NodeConnectionTypes.Main], outputs: [NodeConnectionTypes.Main],
+    displayName: 'Nutaan AI Commerce', name: 'nutaanCommerce', group: ['transform'], version: 1,
+    description: 'Automate recovery, COD, delivery assistance and returns through Nutaan AI Commerce',
+    defaults: { name: 'Nutaan AI Commerce' }, icon: { light: 'file:nutaan.svg', dark: 'file:nutaan.dark.svg' }, subtitle: '={{$parameter.operation}}', usableAsTool: true, inputs: [NodeConnectionTypes.Main], outputs: [NodeConnectionTypes.Main],
     credentials: [{ name: 'nutaanCommerceApi', required: true }],
     properties: [
       { displayName: 'Resource', name: 'resource', type: 'options', noDataExpression: true, default: 'store', options: [{ name: 'Automation', value: 'automation' }, { name: 'COD Verification', value: 'cod' }, { name: 'Order', value: 'order' }, { name: 'Return', value: 'return' }, { name: 'Store', value: 'store' }] },
@@ -139,8 +139,8 @@ export class NutaanCommerce implements INodeType {
       } catch (error) {
         if (error instanceof NodeOperationError && !this.continueOnFail()) throw new NodeOperationError(this.getNode(), error.message, { itemIndex: i });
         // Never attach request configuration or credentials to error output.
-        if (this.continueOnFail()) output.push({ json: { error: 'Nutaan Commerce request failed. Check permissions and action status before retrying customer contact.' }, pairedItem: { item: i } });
-        else throw new NodeOperationError(this.getNode(), 'Nutaan Commerce request failed. Check credentials, store permissions and action status before retrying customer contact.', { itemIndex: i });
+        if (this.continueOnFail()) output.push({ json: { error: 'Nutaan AI Commerce request failed. Check permissions and action status before retrying customer contact.' }, pairedItem: { item: i } });
+        else throw new NodeOperationError(this.getNode(), 'Nutaan AI Commerce request failed. Check credentials, store permissions and action status before retrying customer contact.', { itemIndex: i });
       }
     }
     return [output];

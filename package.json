@@ -1,14 +1,14 @@
 {
   "name": "n8n-nodes-nutaan-commerce",
-  "version": "0.1.3",
-  "description": "AI Commerce cart recovery, COD verification, delivery assistance and returns for n8n",
+  "version": "0.1.4",
+  "description": "Nutaan AI Commerce cart recovery, COD verification, delivery assistance and returns for n8n",
   "license": "MIT",
   "keywords": [
     "n8n-community-node-package",
     "nutaan",
     "commerce",
     "ai-commerce",
-    "AI Commerce",
+    "Nutaan AI Commerce",
     "aicommerce"
   ],
   "files": [
