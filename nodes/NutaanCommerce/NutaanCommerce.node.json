@@ -1,0 +1,19 @@
+{
+	"node": "n8n-nodes-nutaan-commerce.nutaanCommerce",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Sales", "Communication"],
+	"alias": ["Nutaan", "Nutaan Commerce", "Nutaan AI Commerce", "COD", "Abandoned Cart", "Returns"],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://nutaan.com/nutaan-commerce"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://nutaan.com/nutaan-commerce"
+			}
+		]
+	}
+}

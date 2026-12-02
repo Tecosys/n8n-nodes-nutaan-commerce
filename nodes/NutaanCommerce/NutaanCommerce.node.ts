@@ -1,15 +1,48 @@
 import { NodeOperationError, NodeConnectionTypes } from 'n8n-workflow';
 import type { IExecuteFunctions, INodeExecutionData, INodeType, INodeTypeDescription, IHttpRequestOptions, IDataObject, ILoadOptionsFunctions, INodePropertyOptions } from 'n8n-workflow';
 
-import { apiBaseUrl } from '../shared/api';
+import { apiBaseUrl, resolveCredentialName } from '../shared/api';
 
 export class NutaanCommerce implements INodeType {
   description: INodeTypeDescription = {
     displayName: 'Nutaan AI Commerce', name: 'nutaanCommerce', group: ['transform'], version: 1,
     description: 'Automate recovery, COD, delivery assistance and returns through Nutaan AI Commerce',
     defaults: { name: 'Nutaan AI Commerce' }, icon: { light: 'file:nutaan.svg', dark: 'file:nutaan.dark.svg' }, subtitle: '={{$parameter.operation}}', usableAsTool: true, inputs: [NodeConnectionTypes.Main], outputs: [NodeConnectionTypes.Main],
-    credentials: [{ name: 'nutaanCommerceApi', required: true }],
+    credentials: [
+      { name: 'nutaanCommerceOAuth2Api', required: true, displayOptions: { show: { accountStatus: ['yes'], authentication: ['oAuth2'] } } },
+      { name: 'nutaanCommerceApi', required: true, displayOptions: { show: { accountStatus: ['yes'], authentication: ['apiKey'] } } },
+    ],
     properties: [
+      {
+        displayName: 'Do You Have a Nutaan Commerce Account?',
+        name: 'accountStatus',
+        type: 'options',
+        noDataExpression: true,
+        default: 'yes',
+        options: [
+          { name: 'Yes — Connect My Account', value: 'yes' },
+          { name: 'No — Book a Demo First', value: 'no' },
+        ],
+      },
+      {
+        displayName: 'New to Nutaan Commerce? <a href="https://calendly.com/wbavishek/demo" target="_blank">Book a demo with our team</a> to set up your store workspace, then switch above to connect via OAuth2.',
+        name: 'bookDemoNotice',
+        type: 'notice',
+        default: '',
+        displayOptions: { show: { accountStatus: ['no'] } },
+      },
+      {
+        displayName: 'Authentication',
+        name: 'authentication',
+        type: 'options',
+        noDataExpression: true,
+        default: 'oAuth2',
+        displayOptions: { show: { accountStatus: ['yes'] } },
+        options: [
+          { name: 'OAuth2 (Recommended)', value: 'oAuth2' },
+          { name: 'API Key', value: 'apiKey' },
+        ],
+      },
       { displayName: 'Resource', name: 'resource', type: 'options', noDataExpression: true, default: 'store', options: [{ name: 'Automation', value: 'automation' }, { name: 'COD Verification', value: 'cod' }, { name: 'Order', value: 'order' }, { name: 'Return', value: 'return' }, { name: 'Store', value: 'store' }] },
       { displayName: 'Operation', name: 'operation', type: 'options', noDataExpression: true, default: 'listStores', displayOptions: { show: { resource: ['store'] } }, options: [{ name: 'List Stores', value: 'listStores', action: 'List permitted stores' }] },
       { displayName: 'Operation', name: 'operation', type: 'options', noDataExpression: true, default: 'listOrders', displayOptions: { show: { resource: ['order'] } }, options: [{ name: 'List Orders', value: 'listOrders', action: 'List orders' }] },
@@ -54,22 +87,24 @@ export class NutaanCommerce implements INodeType {
   methods = {
     loadOptions: {
       async getStores(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
-        const credentials = await this.getCredentials('nutaanCommerceApi');
+        const credentialName = resolveCredentialName(this.getCurrentNodeParameter?.('authentication'), this.getNode());
+        const credentials = await this.getCredentials(credentialName);
         const baseUrl = apiBaseUrl(credentials.baseUrl, this.getNode());
         const responseData = await this.helpers.httpRequestWithAuthentication.call(
           this,
-          'nutaanCommerceApi',
+          credentialName,
           { url: `${baseUrl}/stores`, method: 'GET', json: true, disableFollowRedirect: true },
         );
         const stores = (responseData as IDataObject).stores as Array<{ name: string; slug: string }> || [];
         return stores.map(s => ({ name: `${s.name} (${s.slug})`, value: s.slug }));
       },
       async getVoiceAgents(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
-        const credentials = await this.getCredentials('nutaanCommerceApi');
+        const credentialName = resolveCredentialName(this.getCurrentNodeParameter?.('authentication'), this.getNode());
+        const credentials = await this.getCredentials(credentialName);
         const baseUrl = apiBaseUrl(credentials.baseUrl, this.getNode());
         const responseData = await this.helpers.httpRequestWithAuthentication.call(
           this,
-          'nutaanCommerceApi',
+          credentialName,
           { url: `${baseUrl}/agents`, method: 'GET', json: true, disableFollowRedirect: true },
         );
         const agents = (responseData as IDataObject).agents as Array<{ name: string; id: string }> || [];
@@ -78,7 +113,11 @@ export class NutaanCommerce implements INodeType {
     },
   };
   async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
-    const credentials = await this.getCredentials('nutaanCommerceApi');
+    if (this.getNodeParameter('accountStatus', 0, 'yes') === 'no') {
+      throw new NodeOperationError(this.getNode(), 'Book a demo at https://calendly.com/wbavishek/demo to set up your Nutaan Commerce account first.');
+    }
+    const credentialName = resolveCredentialName(this.getNodeParameter('authentication', 0, 'oAuth2'), this.getNode());
+    const credentials = await this.getCredentials(credentialName);
     const baseUrl = apiBaseUrl(credentials.baseUrl, this.getNode());
     const output: INodeExecutionData[] = [];
     for (let i = 0; i < this.getInputData().length; i++) {
@@ -134,7 +173,7 @@ export class NutaanCommerce implements INodeType {
           } else throw new NodeOperationError(this.getNode(), 'Unsupported operation.', { itemIndex: i });
         }
         options.url = `${baseUrl}${path}`;
-        const result: IDataObject = await this.helpers.httpRequestWithAuthentication.call(this, 'nutaanCommerceApi', options);
+        const result: IDataObject = await this.helpers.httpRequestWithAuthentication.call(this, credentialName, options);
         output.push({ json: result, pairedItem: { item: i } });
       } catch (error) {
         if (error instanceof NodeOperationError && !this.continueOnFail()) throw new NodeOperationError(this.getNode(), error.message, { itemIndex: i });

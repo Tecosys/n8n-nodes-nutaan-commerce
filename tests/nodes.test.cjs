@@ -47,7 +47,7 @@ test('contact is disabled until explicitly authorized, with no HTTP request', as
 });
 test('contact sends only supported body fields and preserves revision', async () => {
   let request;
-  const result = await action.execute.call({ ...base, getNodeParameter: name => ({ operation: 'contactCod', store: 'alpha', verificationId: '123', confirmed: true, revision: 7, channel: 'email' }[name]), helpers: { httpRequestWithAuthentication: async function (credential, options) { assert.equal(credential, 'nutaanCommerceApi'); request = options; return { actionId: 'test' }; } } });
+  const result = await action.execute.call({ ...base, getNodeParameter: name => ({ operation: 'contactCod', store: 'alpha', verificationId: '123', confirmed: true, revision: 7, channel: 'email' }[name]), helpers: { httpRequestWithAuthentication: async function (credential, options) { assert.equal(credential, 'nutaanCommerceOAuth2Api'); request = options; return { actionId: 'test' }; } } });
   assert.equal(request.method, 'POST'); assert.equal(request.body.revision, 7); assert.equal(request.body.confirmed, true);
   assert.deepEqual(Object.keys(request.body).sort(), ['channel', 'confirmed', 'revision']); assert.equal(result[0][0].json.actionId, 'test');
 });
@@ -149,4 +149,23 @@ test('automation trigger uses configured event feed with an independent source c
 test('COD outcome requires authorization and only forwards the verified outcome fields',async()=>{
  let request;const params={operation:'resolveCod',store:'alpha',verificationId:'verification',revision:4,authorizeChanges:false,outcomeData:JSON.stringify({status:'confirmed',agentId:'other'})};const context={...base,getNodeParameter:n=>params[n],helpers:{httpRequestWithAuthentication:async(_,options)=>{request=options;return {status:'confirmed'};}}};
  await assert.rejects(action.execute.call(context));assert.equal(request,undefined);params.authorizeChanges=true;await action.execute.call(context);assert(request.url.endsWith('/cod/verification/outcome'));assert.deepEqual(Object.keys(request.body).sort(),['confirmed','revision','status']);
+});
+test('OAuth2 credential uses PKCE, Nutaan Commerce OAuth URLs, and Book a Demo notice', () => {
+ const oauthCred = load('../credentials/NutaanCommerceOAuth2Api.credentials.ts', 'NutaanCommerceOAuth2Api');
+ assert.equal(oauthCred.name, 'nutaanCommerceOAuth2Api');
+ assert.equal(JSON.stringify(oauthCred.extends), JSON.stringify(['oAuth2Api']));
+ const byName = Object.fromEntries(oauthCred.properties.map(p => [p.name, p]));
+ assert.equal(byName.grantType.default, 'pkce');
+ assert.equal(byName.authUrl.default, 'https://nutaan.com/commerce/oauth/authorize');
+ assert.equal(byName.accessTokenUrl.default, 'https://nutaan.com/api/commerce/oauth/token');
+ assert(String(byName.oauthNotice.displayName).includes('https://calendly.com/wbavishek/demo'));
+});
+test('nodes support API key fallback, legacy workflows, and Book a Demo accountStatus gate', async () => {
+ let usedCred;
+ await action.execute.call({ ...base, getNodeParameter: n => ({ authentication: 'apiKey', operation: 'listStores' }[n]), helpers: { httpRequestWithAuthentication: async cred => { usedCred = cred; return { stores: [] }; } } });
+ assert.equal(usedCred, 'nutaanCommerceApi');
+ await action.execute.call({ ...base, getNode: () => ({ credentials: { nutaanCommerceApi: { id: '1' } } }), getNodeParameter: n => ({ operation: 'listStores' }[n]), helpers: { httpRequestWithAuthentication: async cred => { usedCred = cred; return { stores: [] }; } } });
+ assert.equal(usedCred, 'nutaanCommerceApi');
+ await assert.rejects(action.execute.call({ ...base, getNodeParameter: n => ({ accountStatus: 'no', operation: 'listStores' }[n]), helpers: { httpRequestWithAuthentication: async () => ({}) } }), /calendly\.com\/wbavishek\/demo/);
+ await assert.rejects(trigger.poll.call({ ...base, getNodeParameter: n => ({ accountStatus: 'no', store: 'alpha' }[n]), getWorkflowStaticData: () => ({}), getMode: () => 'trigger', helpers: { httpRequestWithAuthentication: async () => ({}) } }), /calendly\.com\/wbavishek\/demo/);
 });

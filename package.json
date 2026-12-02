@@ -35,6 +35,7 @@
   "n8n": {
     "n8nNodesApiVersion": 1,
     "credentials": [
+      "dist/credentials/NutaanCommerceOAuth2Api.credentials.js",
       "dist/credentials/NutaanCommerceApi.credentials.js"
     ],
     "nodes": [
